@@ -1,9 +1,26 @@
 # codium-devcontainer News
 
-## Unreleased
+## 0.4.0 — 2026-12-22
 
 Enhancements
-- [#25](https://github.com/DDorch/codium-devcontainer/issues/25): Align `postStartCommand` behavior with devcontainer lifecycle semantics: run on each remote session start (removed once-per-session guard).
+- The bundled Dev Container CLI creates the container, so all of `devcontainer.json` applies: Features, Dockerfile, Compose, `runArgs`, `mounts`, `containerEnv` and every lifecycle command.
+- [#26](https://github.com/DDorch/codium-devcontainer/issues/26): Open the container without SSH, in a local window. This is how RSCode opens containers, as it has no remote windows. Files, terminals, search, Git, ports and language servers work through `docker exec`.
+- A running container is used as it is, also one VS Code created.
+- [#29](https://github.com/DDorch/codium-devcontainer/issues/29): Install `customizations.vscode.extensions` in the container of an SSH window.
+- [#20](https://github.com/DDorch/codium-devcontainer/issues/20): A container that was stopped starts again when its window reopens.
+- [#17](https://github.com/DDorch/codium-devcontainer/issues/17): Choose among all folders of the workspace and all configurations, also `.devcontainer.json` and `.devcontainer/<name>/devcontainer.json`.
+- [#21](https://github.com/DDorch/codium-devcontainer/issues/21): Set `codiumDevcontainer.dockerPath` to `podman` for Podman.
+- SSH uses a key of its own and `docker exec` in place of a published port. The image is not changed.
+
+Fixes
+- [#33](https://github.com/DDorch/codium-devcontainer/issues/33): The host entry in the SSH configuration is replaced, not added again.
+- [#32](https://github.com/DDorch/codium-devcontainer/issues/32): A missing Docker CLI is reported with the setting that fixes it.
+- [#28](https://github.com/DDorch/codium-devcontainer/issues/28): Find the configuration of a folder opened with Open Remote - WSL.
+
+Changes
+- The container keeps running after its window closes. Use **Devcontainer: Stop Container**.
+- **Build & Run** and **Add Dockerfile Template** are removed: the image comes from `devcontainer.json` alone.
+- Containers of earlier versions are not reused. Remove them with `docker rm -f codium-devcontainer-<folder>`.
 
 ## 0.3.1 — 2026-01-05
 

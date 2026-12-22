@@ -8,13 +8,13 @@ labels: bug
 A clear and concise description of the problem.
 
 ## Environment
-- Editor: VS Code / VSCodium / Positron (version)
+- Editor: RSCode / VSCodium / Positron / VS Code (version)
 - Extension version:
 - OS:
 - Docker version:
 
 ## devcontainer config
-Paste relevant parts of .devcontainer/devcontainer.json (image, remoteUser, post*Command):
+Paste relevant parts of .devcontainer/devcontainer.json:
 
 ```jsonc
 {

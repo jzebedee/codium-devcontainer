@@ -14,7 +14,7 @@ Be respectful and constructive. Assume good intent. Keep discussions focused on 
 ## Development Environment
 - Node.js and npm
 - Docker (daemon running)
-- VS Code, VSCodium, or Positron
+- RSCode, VSCodium, Positron or VS Code
 
 ### Setup
 ```bash
@@ -25,25 +25,28 @@ npm ci
 ```bash
 npm run check-types      # TypeScript only (no emit)
 npm run build            # Dev build (fast, no minify)
-npm run build:prod       # Production build (minified)
+npm run package          # Type-check + production build
 npm run compile          # Type-check + dev build
 # Watch mode during development
 npm run watch
 ```
 
+### Test
+```bash
+npm run package && npm test
+```
+The tests in `test/container.test.ts` start containers of small images and remove them. They need Docker.
+
 ### Run and Debug Locally
-Launch an Extension Development Host and test against your current workspace:
+Install a build in a separate profile, which leaves your own editor as it is:
 
-- Positron (if installed):
 ```bash
-positron --extensionDevelopmentPath="$PWD"
-```
-- VS Code:
-```bash
-code --extensionDevelopmentPath="$PWD"
+npm run vsce:package
+rscode --user-data-dir /tmp/dc-user --extensions-dir /tmp/dc-ext --install-extension codium-devcontainer-*.vsix
+rscode --user-data-dir /tmp/dc-user --extensions-dir /tmp/dc-ext path/to/folder
 ```
 
-Open a folder that contains a `.devcontainer/devcontainer.json`, then run "Devcontainer: Open Folder in Devcontainer (SSH)" from the Command Palette.
+RSCode drops `--extensionDevelopmentPath` when a window changes its folder, so a development host cannot follow into the container window. Test both `container` mode (RSCode) and `ssh` mode (VSCodium with Open Remote - SSH).
 
 ## Pull Requests
 - Keep PRs focused and small when possible.
@@ -60,7 +63,7 @@ Open a folder that contains a `.devcontainer/devcontainer.json`, then run "Devco
 - Builds locally: `npm run package`
 - Commands/labels match manifest and README
 - Added/updated entries in `NEWS.md` if user-facing
-- Tested "Open Folder in Devcontainer (SSH)" on your OS
+- Tested "Open Folder in Devcontainer" on your OS
 
 ## Reporting Issues
 Please include:
@@ -69,7 +72,7 @@ Please include:
 - OS details
 - Reproduction steps (minimal, exact, expected vs actual)
 - Logs from the "Codium Devcontainer" output channel
-- Relevant `/.devcontainer/devcontainer.json` fields (`image`, `remoteUser`, `post*Command`)
+- Relevant parts of `devcontainer.json`
 
 ## Packaging
 Produce a VSIX (runs production build via prepublish hook):
@@ -90,10 +93,12 @@ git push && git push --tags
 4. CI publishes to Open VSX if configured (see `.github/workflows`). Ensure secret `OVSX_TOKEN` is set.
 
 ## Project Structure
-- Extension entry: `src/extension.ts`
-- Manifest: `package.json`
-- SSH-enabled Dockerfile template: `assets/devcontainer/Dockerfile`
-- Entrypoint script template: `assets/devcontainer/entrypoint.sh`
+- `src/extension.ts`: commands, windows, and which container a folder has
+- `src/devcontainer.ts`: configurations and the Dev Container CLI
+- `src/connection.ts`, `src/shell.ts`: a running container through `docker exec`
+- `src/containerWindow.ts`: features of a `container` window, with `fileSystem.ts`, `search.ts`, `ports.ts`, `scm.ts` and `languageServers.ts`
+- `src/ssh.ts`: the `ssh` mode
+- Only `extension.ts`, `containerWindow.ts`, `fileSystem.ts`, `scm.ts` and `languageServers.ts` import `vscode`; the tests cover the others
 - Release notes: `NEWS.md`
 
 ## Coding Guidelines

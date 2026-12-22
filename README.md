@@ -1,102 +1,99 @@
 # Codium Devcontainer
 
-Alternative to proprietary VS Code Dev Containers for VSCodium, Positron, and similar IDEs. Uses Docker + SSH to build/run a container and open your folder inside it.
+Alternative to the proprietary Dev Containers extension for RSCode, VSCodium, Positron and other Code - OSS editors. It creates the container with the reference [Dev Container CLI](https://github.com/devcontainers/cli), which is bundled, so the whole `devcontainer.json` specification applies: Features, Dockerfile and Compose, `runArgs`, `mounts`, `containerEnv`, lifecycle commands and the lock file.
 
-## Features
-- Open Folder in Devcontainer (SSH): Builds an SSH-enabled image, runs or reuses the container, configures keys, and opens the folder via Remote SSH.
-- Rebuild & Open: Prompts to stop/recreate safely when the container is running.
+## How a container opens
+
+The setting `codiumDevcontainer.openMode` selects one of two ways. `auto` picks `ssh` when a Remote - SSH extension is installed and the editor has remote windows, else `container`.
+
+| | `container` (RSCode) | `ssh` (VSCodium, Positron) |
+|---|---|---|
+| Window | Local window on a `codium-devcontainer://` folder | Remote window through [Open Remote - SSH](https://open-vsx.org/extension/jeanp413/open-remote-ssh) |
+| Extensions run | On your computer | In the container |
+| Files, terminals | Yes | Yes |
+| Search | `Ctrl+P` and `Ctrl+Shift+F` open the extension's own pickers | The editor's |
+| Git | Source Control view: status, diff, stage, discard, commit. Use a terminal for the rest | The editor's |
+| Language features | Language servers run in the container, see below | The editor's extensions |
+| Ports | Forwarded to `127.0.0.1` when they start to listen | Remote - SSH's |
+| `customizations.vscode.extensions` | Not applied | Installed in the container, if they are on Open VSX |
+| Debugging, tasks, tests | Use a terminal | The editor's |
+
+Neither way opens a port in the container: everything goes through `docker exec`, including SSH.
+
+A container that already runs for the folder is used as it is, also one that VS Code created. Lifecycle commands do not run in it again.
 
 ## Installation
-- From Open VSX Marketplace (recommended for VSCodium/Positron/Theia):
-  - UI: Extensions view → search for "Codium Devcontainer" → Install
-  - CLI:
-    - VSCodium: `codium --install-extension DDorch.codium-devcontainer`
-    - Positron: `positron --install-extension DDorch.codium-devcontainer`
-  - Open VSX page: https://open-vsx.org/extension/DDorch/codium-devcontainer
-- From GitHub Releases (for VS Code or offline):
-  - Download the latest `.vsix` from https://github.com/DDorch/codium-devcontainer/releases/latest
-  - Install the VSIX:
-    - VS Code: `code --install-extension ./codium-devcontainer-X.Y.Z.vsix`
-    - VSCodium/Positron: `codium|positron --install-extension ./codium-devcontainer-X.Y.Z.vsix`
-    - UI: Extensions view → “…” menu → Install from VSIX…
 
+Download the `.vsix` from the releases page, or build it with `npm ci && npm run vsce:package`, then:
 
-## Prerequisites
-- Docker installed and daemon running.
-- A local SSH public key available (e.g., `~/.ssh/id_ed25519.pub` or `~/.ssh/id_rsa.pub`).
-- [Open Remote - SSH extension](https://open-vsx.org/extension/jeanp413/open-remote-ssh) installed
-
-## Quickstart
-1. Create a devcontainer config:
-```json
-{
-  "image": "mcr.microsoft.com/devcontainers/javascript-node:22"
-}
+```bash
+rscode --install-extension codium-devcontainer-X.Y.Z.vsix     # or codium, positron
 ```
-2. Use the Command Palette or status bar:
-  - Devcontainer: Open Folder in Devcontainer (SSH)
-  - Devcontainer: Rebuild & Open
-  - Click the status bar “Devcontainer” item for quick actions.
 
-## Supported devcontainer.json
-- image: Base image used as `BASE_IMAGE` for the build.
-- remoteUser: Effective/SSH user inside the container. Optional; auto-detected if omitted.
-- postCreateCommand: String or array. Injected as Dockerfile `RUN` steps during image build.
-- postStartCommand: String or array. Executed in a terminal when each remote session starts.
-
-## How it Works
-- Build Phase:
-  - Generates a temporary Dockerfile from the template, sets `BASE_IMAGE` to your `image`, and appends `postCreateCommand` as `RUN` steps.
-  - Stages a small entrypoint that starts `sshd`, builds the image, then removes the staged and temporary files.
-- Run Phase:
-  - Starts the container, bind-mounts your folder to `/workspace/<folder>`, sets the working directory, and exposes SSH on a random localhost port.
-  - Adds your SSH public key and chooses the effective user (`remoteUser` if provided, otherwise auto-detected).
-- Open Workspace:
-  - Creates an SSH host alias and opens the folder inside the container over Remote SSH.
-- Lifecycle:
-  - Reuses the per‑project container when possible; if `.devcontainer/devcontainer.json` changed since creation, prompts you to rebuild.
-  - Runs `postStartCommand` in a terminal when each remote session starts.
-  - Stops the container shortly after the session ends.
-
-## Limitations
-- Debian/Ubuntu images recommended (template installs `openssh-server` via `apt`).
-- Single container only; `dockerComposeFile` and multi-service setups are not supported.
-- Build settings in `devcontainer.json` are ignored: `dockerFile`, `build`, `context`, `args`, `target`, `features` are not read. The extension always builds from its template using `image` as the base.
-- Runtime settings like `mounts`, `runArgs`, `containerEnv`, `init`, `privileged`, `capAdd`, `securityOpt`, `forwardPorts`/`portsAttributes` are not applied.
-- Lifecycle commands other than the two listed are not supported: `onCreateCommand`, `updateContentCommand`, `postAttachCommand` are ignored.
-- No authoring tools for `devcontainer.json`.
-- One container per project name; the extension reuses it when possible.
-- Docker volumes are not managed (bind mounts only).
-
-Please open issues for feature requests for leveraging more `devcontainer.json` settings.
-
-## Testing Locally
-See contributing guide for local testing instructions.
+You need Docker or Podman, with Buildx for Features. The `ssh` mode also needs `ssh-keygen` and Open Remote - SSH. The image does not need an SSH server; the extension installs one with the image's package manager if it is missing.
 
 ## Commands
-- Devcontainer: Add Dockerfile Template — creates `.devcontainer/Dockerfile` from the template.
-- Devcontainer: Open Folder in Devcontainer (SSH) — builds with `BASE_IMAGE`, runs/reuses with SSH on a random local port, configures your key, and opens the folder over SSH.
-- Devcontainer: Rebuild & Open — forces rebuild and safe recreate when needed.
-- Devcontainer: Open Devcontainer Configuration — opens `.devcontainer/devcontainer.json`.
-  - Note: Explorer context menu entries appear only when `.devcontainer/devcontainer.json` exists.
+
+All are in the Command Palette under **Devcontainer**, and most in the menu of the status bar item.
+
+- **Open Folder in Devcontainer**: creates or starts the container and opens the folder in it. With several configurations or folders, it asks for one.
+- **Rebuild & Open**: replaces the container after a confirmation.
+- **Reopen Folder Locally**, **Stop Container**, **Open Devcontainer Configuration**, **Show Log**
+- In a `container` window: **New Container Terminal** (``Ctrl+Shift+` ``), **Go to File in Container**, **Find in Container Files**, **Forward a Port**, **Show Forwarded Ports**, **Restart Container Language Servers**
+
+The container keeps running when the window closes. **Stop Container** stops it. A window that reopens starts its container again.
+
+## Language servers
+
+In a `container` window a language server starts in the container when a file of its language opens. If it is missing, the extension offers to install it there.
+
+| Name | Languages | Command |
+|---|---|---|
+| `csharp` | C# | `roslyn-language-server` (.NET tool). Loads `dotnet.defaultSolution`, else the workspace's projects |
+| `go` | Go | `gopls` |
+| `rust` | Rust | `rust-analyzer` |
+
+Add others, or replace one of these, in your user settings:
+
+```json
+"codiumDevcontainer.languageServers": {
+  "python": { "languages": ["python"], "command": ["pyright-langserver", "--stdio"], "install": "npm install -g pyright" },
+  "rust": null
+}
+```
+
+An extension for the same language on your computer cannot see the container's files. The C# extension turns itself off in these windows. For one that does not, use:
+
+```json
+"extensions.supportVirtualWorkspaces": { "golang.go": false }
+```
+
+## Settings
+
+- `codiumDevcontainer.openMode`: `auto`, `container` or `ssh`.
+- `codiumDevcontainer.dockerPath`: the Docker CLI, by name or path. Set it to `podman` for Podman.
+- `codiumDevcontainer.autoForwardPorts`: forwards ports that start to listen. On by default.
+- `codiumDevcontainer.languageServers`: see above.
+
+## Limitations
+
+- Changes made in the container by other programs show in a `container` window after about two seconds, for open files and expanded folders.
+- `customizations.vscode.settings` is not applied. Settings in the folder's `.vscode/settings.json` are.
+- Git credentials and the SSH agent of your computer are not shared with the container.
+- A configuration in a WSL folder opens through its `\\wsl.localhost` path, with the Docker CLI of Windows.
 
 ## Troubleshooting
-- SSH connection issues:
-  - Firewalls or corporate endpoint protection can block localhost SSH connections; temporarily disable or add an allow rule if needed.
-- Remote - SSH missing: the command will prompt to install it. If it isn't available in your marketplace, use "Devcontainer: Build & Run" and work via the opened SSH terminal, or manually connect with your preferred SSH client to `<user>@localhost:<port>` (the user is either `remoteUser` or detected via `whoami`).
-- No public key found: you will be asked to select a `*.pub` key.
-- Docker permissions: ensure your user can run Docker commands without sudo.
+
+- **`'docker' was not found`**: the editor's `PATH` has no Docker CLI. Set `codiumDevcontainer.dockerPath`. In code-server, the CLI must be in the container that runs code-server.
+- **The container does not start**: **Devcontainer: Show Log** has the output of the build and the lifecycle commands.
 
 ## Contributing
-Development setup, testing, packaging, and release instructions are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Changelog
-See [NEWS.md](NEWS.md) for release notes.
+See [CONTRIBUTING.md](CONTRIBUTING.md). Release notes are in [NEWS.md](NEWS.md).
 
 ## License
-This project is licensed under the MIT License.
 
-See [LICENSE](LICENSE) for the full text.
+MIT, see [LICENSE](LICENSE). The package includes the [Dev Container CLI](https://github.com/devcontainers/cli) and [ripgrep](https://github.com/BurntSushi/ripgrep) with their licenses.
 
 ## Acknowledgements
 

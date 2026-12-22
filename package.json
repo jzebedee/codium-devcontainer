@@ -1,15 +1,15 @@
 {
   "name": "codium-devcontainer",
   "displayName": "Codium Devcontainer",
-  "description": "Build & run a devcontainer using Docker CLI",
-  "version": "0.3.1",
+  "description": "Open a folder in its dev container from RSCode, VSCodium, Positron and other Code - OSS editors",
+  "version": "0.4.0",
   "publisher": "DDorch",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/DDorch/codium-devcontainer.git"
+    "url": "https://github.com/jzebedee/codium-devcontainer.git"
   },
-  "homepage": "https://github.com/DDorch/codium-devcontainer#readme",
+  "homepage": "https://github.com/jzebedee/codium-devcontainer#readme",
   "bugs": {
     "url": "https://github.com/DDorch/codium-devcontainer/issues"
   },
@@ -19,130 +19,161 @@
   "keywords": [
     "devcontainer",
     "docker",
-    "ssh",
+    "podman",
     "remote",
     "containers"
   ],
   "engines": {
-    "vscode": "^1.85.0"
+    "vscode": "^1.105.0"
   },
   "extensionKind": [
-    "ui",
-    "workspace"
+    "ui"
   ],
+  "capabilities": {
+    "virtualWorkspaces": true,
+    "untrustedWorkspaces": {
+      "supported": false,
+      "description": "Building a dev container runs commands from the workspace."
+    }
+  },
   "activationEvents": [
     "onStartupFinished",
-    "workspaceContains:.devcontainer/devcontainer.json",
-    "onCommand:codiumDevcontainer.buildAndRun",
-    "onCommand:codiumDevcontainer.addDockerfileTemplate",
-    "onCommand:codiumDevcontainer.openFolderInDevcontainer",
-    "onCommand:codiumDevcontainer.showMenu",
-    "onCommand:codiumDevcontainer.openDevcontainerConfig",
-    "onCommand:codiumDevcontainer.rebuildAndOpen"
+    "onFileSystem:codium-devcontainer"
   ],
+  "main": "./dist/extension.js",
   "contributes": {
     "commands": [
-      {
-        "command": "codiumDevcontainer.buildAndRun",
-        "title": "Devcontainer: Build & Run"
-      },
-      {
-        "command": "codiumDevcontainer.addDockerfileTemplate",
-        "title": "Devcontainer: Add Dockerfile Template"
-      },
-      {
-        "command": "codiumDevcontainer.openFolderInDevcontainer",
-        "title": "Devcontainer: Open Folder in Devcontainer (SSH)"
-      },
-      {
-        "command": "codiumDevcontainer.showMenu",
-        "title": "Devcontainer: Show Actions"
-      },
-      {
-        "command": "codiumDevcontainer.openDevcontainerConfig",
-        "title": "Devcontainer: Open Devcontainer Configuration"
-      },
-      {
-        "command": "codiumDevcontainer.rebuildAndOpen",
-        "title": "Devcontainer: Rebuild & Open"
-      }
+      { "command": "codiumDevcontainer.showMenu", "category": "Devcontainer", "title": "Show Actions" },
+      { "command": "codiumDevcontainer.openFolderInDevcontainer", "category": "Devcontainer", "title": "Open Folder in Devcontainer", "enablement": "!codiumDevcontainer.attached" },
+      { "command": "codiumDevcontainer.rebuildAndOpen", "category": "Devcontainer", "title": "Rebuild & Open" },
+      { "command": "codiumDevcontainer.openDevcontainerConfig", "category": "Devcontainer", "title": "Open Devcontainer Configuration" },
+      { "command": "codiumDevcontainer.reopenLocally", "category": "Devcontainer", "title": "Reopen Folder Locally", "enablement": "codiumDevcontainer.attached" },
+      { "command": "codiumDevcontainer.stopContainer", "category": "Devcontainer", "title": "Stop Container" },
+      { "command": "codiumDevcontainer.showLog", "category": "Devcontainer", "title": "Show Log" },
+      { "command": "codiumDevcontainer.newTerminal", "category": "Devcontainer", "title": "New Container Terminal", "icon": "$(terminal)", "enablement": "codiumDevcontainer.attached" },
+      { "command": "codiumDevcontainer.goToFile", "category": "Devcontainer", "title": "Go to File in Container", "enablement": "codiumDevcontainer.attached" },
+      { "command": "codiumDevcontainer.findInFiles", "category": "Devcontainer", "title": "Find in Container Files", "enablement": "codiumDevcontainer.attached" },
+      { "command": "codiumDevcontainer.forwardPort", "category": "Devcontainer", "title": "Forward a Port", "enablement": "codiumDevcontainer.attached" },
+      { "command": "codiumDevcontainer.showPorts", "category": "Devcontainer", "title": "Show Forwarded Ports", "enablement": "codiumDevcontainer.attached" },
+      { "command": "codiumDevcontainer.restartLanguageServers", "category": "Devcontainer", "title": "Restart Container Language Servers", "enablement": "codiumDevcontainer.attached" },
+      { "command": "codiumDevcontainer.git.refresh", "category": "Devcontainer Git", "title": "Refresh", "icon": "$(refresh)", "enablement": "codiumDevcontainer.attached" },
+      { "command": "codiumDevcontainer.git.commit", "category": "Devcontainer Git", "title": "Commit", "icon": "$(check)", "enablement": "codiumDevcontainer.attached" },
+      { "command": "codiumDevcontainer.git.openChange", "category": "Devcontainer Git", "title": "Open Changes", "icon": "$(git-compare)" },
+      { "command": "codiumDevcontainer.git.openFile", "category": "Devcontainer Git", "title": "Open File", "icon": "$(go-to-file)" },
+      { "command": "codiumDevcontainer.git.stage", "category": "Devcontainer Git", "title": "Stage Changes", "icon": "$(add)" },
+      { "command": "codiumDevcontainer.git.unstage", "category": "Devcontainer Git", "title": "Unstage Changes", "icon": "$(remove)" },
+      { "command": "codiumDevcontainer.git.discard", "category": "Devcontainer Git", "title": "Discard Changes", "icon": "$(discard)" }
+    ],
+    "keybindings": [
+      { "command": "codiumDevcontainer.newTerminal", "key": "ctrl+shift+`", "when": "codiumDevcontainer.attached" },
+      { "command": "codiumDevcontainer.goToFile", "key": "ctrl+p", "mac": "cmd+p", "when": "codiumDevcontainer.attached && !inQuickOpen && !terminalFocus" },
+      { "command": "codiumDevcontainer.findInFiles", "key": "ctrl+shift+f", "mac": "cmd+shift+f", "when": "codiumDevcontainer.attached && !inQuickOpen" }
     ],
     "menus": {
       "commandPalette": [
-        {
-          "command": "codiumDevcontainer.showMenu"
-        },
-        {
-          "command": "codiumDevcontainer.openDevcontainerConfig"
-        },
-        {
-          "command": "codiumDevcontainer.openFolderInDevcontainer"
-        },
-        {
-          "command": "codiumDevcontainer.rebuildAndOpen"
-        }
+        { "command": "codiumDevcontainer.git.openChange", "when": "false" },
+        { "command": "codiumDevcontainer.git.openFile", "when": "false" },
+        { "command": "codiumDevcontainer.git.stage", "when": "false" },
+        { "command": "codiumDevcontainer.git.unstage", "when": "false" },
+        { "command": "codiumDevcontainer.git.discard", "when": "false" }
       ],
       "explorer/context": [
-        {
-          "command": "codiumDevcontainer.openDevcontainerConfig",
-          "group": "2_workspace",
-          "when": "codiumDevcontainer.hasConfig"
-        },
-        {
-          "command": "codiumDevcontainer.openFolderInDevcontainer",
-          "group": "2_workspace",
-          "when": "codiumDevcontainer.hasConfig"
-        }
+        { "command": "codiumDevcontainer.openFolderInDevcontainer", "group": "2_workspace", "when": "codiumDevcontainer.hasConfig && !codiumDevcontainer.attached" },
+        { "command": "codiumDevcontainer.openDevcontainerConfig", "group": "2_workspace", "when": "codiumDevcontainer.hasConfig" }
       ],
       "statusBar/remoteIndicator": [
-        {
-          "command": "codiumDevcontainer.openDevcontainerConfig",
-          "group": "remote_30_devcontainer_3local@1",
-          "when": "!remoteName && codiumDevcontainer.hasConfig"
-        },
-        {
-          "command": "codiumDevcontainer.openFolderInDevcontainer",
-          "group": "remote_30_devcontainer_3local@2",
-          "when": "!remoteName && codiumDevcontainer.hasConfig"
-        },
-        {
-          "command": "codiumDevcontainer.rebuildAndOpen",
-          "group": "remote_30_devcontainer_3local@3",
-          "when": "!remoteName && codiumDevcontainer.hasConfig"
-        }
+        { "command": "codiumDevcontainer.openFolderInDevcontainer", "group": "remote_30_devcontainer_3local@1", "when": "!remoteName && codiumDevcontainer.hasConfig && !codiumDevcontainer.attached" },
+        { "command": "codiumDevcontainer.rebuildAndOpen", "group": "remote_30_devcontainer_3local@2", "when": "!remoteName && codiumDevcontainer.hasConfig" },
+        { "command": "codiumDevcontainer.openDevcontainerConfig", "group": "remote_30_devcontainer_3local@3", "when": "!remoteName && codiumDevcontainer.hasConfig" },
+        { "command": "codiumDevcontainer.reopenLocally", "group": "remote_30_devcontainer_3local@4", "when": "codiumDevcontainer.attached" }
+      ],
+      "scm/title": [
+        { "command": "codiumDevcontainer.git.commit", "group": "navigation@1", "when": "scmProvider == codium-devcontainer-git" },
+        { "command": "codiumDevcontainer.git.refresh", "group": "navigation@2", "when": "scmProvider == codium-devcontainer-git" }
+      ],
+      "scm/resourceGroup/context": [
+        { "command": "codiumDevcontainer.git.stage", "group": "inline", "when": "scmProvider == codium-devcontainer-git && scmResourceGroup == changes" },
+        { "command": "codiumDevcontainer.git.unstage", "group": "inline", "when": "scmProvider == codium-devcontainer-git && scmResourceGroup == staged" }
+      ],
+      "scm/resourceState/context": [
+        { "command": "codiumDevcontainer.git.openFile", "group": "inline@1", "when": "scmProvider == codium-devcontainer-git" },
+        { "command": "codiumDevcontainer.git.discard", "group": "inline@2", "when": "scmProvider == codium-devcontainer-git && scmResourceGroup == changes" },
+        { "command": "codiumDevcontainer.git.stage", "group": "inline@3", "when": "scmProvider == codium-devcontainer-git && scmResourceGroup == changes" },
+        { "command": "codiumDevcontainer.git.unstage", "group": "inline@3", "when": "scmProvider == codium-devcontainer-git && scmResourceGroup == staged" }
       ]
+    },
+    "configuration": {
+      "title": "Codium Devcontainer",
+      "properties": {
+        "codiumDevcontainer.openMode": {
+          "type": "string",
+          "enum": ["auto", "container", "ssh"],
+          "enumDescriptions": [
+            "`ssh` when the editor has a Remote - SSH extension and supports remote windows, `container` otherwise (RSCode).",
+            "Open the container's files in a local window. Files, terminals, search, Git, ports and language servers go through `docker exec`.",
+            "Open a remote window over Remote - SSH. The extension host runs in the container."
+          ],
+          "default": "auto",
+          "scope": "machine",
+          "description": "How the dev container opens."
+        },
+        "codiumDevcontainer.dockerPath": {
+          "type": "string",
+          "default": "docker",
+          "scope": "machine",
+          "description": "Docker CLI to run, by name or full path. Set to `podman` for Podman."
+        },
+        "codiumDevcontainer.autoForwardPorts": {
+          "type": "boolean",
+          "default": true,
+          "scope": "machine",
+          "description": "Forward ports that start listening in the container to 127.0.0.1 while the window is attached."
+        },
+        "codiumDevcontainer.languageServers": {
+          "type": "object",
+          "scope": "machine",
+          "markdownDescription": "Language servers to run inside the container, by name. An entry replaces the built-in entry of the same name; `null` turns it off. Built in: `csharp` (Roslyn), `go` (gopls), `rust` (rust-analyzer).",
+          "default": {},
+          "additionalProperties": {
+            "type": ["object", "null"],
+            "required": ["languages", "command"],
+            "properties": {
+              "languages": { "type": "array", "items": { "type": "string" }, "description": "Language ids the server handles." },
+              "command": { "type": "array", "items": { "type": "string" }, "minItems": 1, "description": "Command that speaks LSP on stdio in the container." },
+              "install": { "type": "string", "description": "Shell command that installs the server in the container, offered when it is missing." },
+              "initializationOptions": { "description": "Sent to the server as `initializationOptions`." }
+            }
+          }
+        }
+      }
     }
   },
-  "main": "./dist/extension.js",
   "scripts": {
-    "vscode:prepublish": "npm run build:prod",
-    "compile": "npm run check-types && npm run build",
+    "vscode:prepublish": "npm run package",
     "check-types": "tsc --noEmit",
-    "watch": "npm-run-all -p watch:*",
-    "watch:esbuild": "node esbuild.js --watch",
-    "watch:tsc": "tsc --noEmit --watch --project tsconfig.json",
     "build": "node esbuild.js",
-    "build:prod": "node esbuild.js --production",
-    "package": "npm run build:prod",
+    "compile": "npm run check-types && npm run build",
+    "watch": "node esbuild.js --watch",
+    "package": "npm run check-types && node esbuild.js --production",
+    "test": "node --test --test-timeout=90000 \"test/*.test.ts\"",
     "vsce:package": "vsce package"
   },
   "files": [
     "dist/**",
-    "assets/**",
     "package.json",
     "README.md",
     "LICENSE",
     "NEWS.md"
   ],
-  "dependencies": {
-    "json5": "^2.2.3"
-  },
   "devDependencies": {
-    "@types/node": "^20.0.0",
-    "@types/vscode": "^1.85.0",
-    "@vscode/vsce": "^3.7.1",
-    "esbuild": "^0.27.2",
-    "npm-run-all": "^4.1.5",
-    "typescript": "^5.3.0"
+    "@devcontainers/cli": "0.93.0",
+    "@types/node": "^24.0.0",
+    "@types/vscode": "~1.105.0",
+    "@vscode/ripgrep-universal": "1.18.0",
+    "@vscode/vsce": "^4.1.1",
+    "esbuild": "^0.28.2",
+    "json5": "^2.2.3",
+    "typescript": "^7.1.2",
+    "vscode-languageclient": "^12.0.0"
   }
 }
